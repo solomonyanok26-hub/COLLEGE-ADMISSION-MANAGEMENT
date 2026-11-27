@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College Admission Management</title>
+<style>
+  :root{
+    --bg:#f3f5f8; --surface:#ffffff; --ink:#16223a; --muted:#5d6b86; --line:#d9dfe9;
+    --brand:#1f4e9c; --brand-ink:#ffffff;
+    --ok:#1b7f4b; --okbg:#dff3e8; --no:#b3261e; --nobg:#fbe3e1; --wait:#8a5a00; --waitbg:#fdf0d0; --new:#33507f; --newbg:#e3ebf8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme:dark;
+      --bg:#0f1624; --surface:#18223a; --ink:#e8edf7; --muted:#9aa8c4; --line:#2a3757;
+      --brand:#6f9cf0; --brand-ink:#0f1624;
+      --ok:#6fd49f; --okbg:#173a2a; --no:#ff9c94; --nobg:#40201f; --wait:#f0c566; --waitbg:#3b3017; --new:#a9c3f0; --newbg:#1f2e4d;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{background:var(--brand);color:var(--brand-ink);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{margin:0;font-size:22px}
+  header p{margin:2px 0 0;opacity:.85;font-size:13px}
+  #who{display:none;align-items:center;gap:10px;font-size:13px}
+  #who .btn{background:transparent;color:var(--brand-ink);border:1px solid var(--brand-ink)}
+  nav{display:none;gap:4px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
+  nav button.active{color:var(--brand);border-color:var(--brand);font-weight:600}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  main{display:none;max-width:1050px;margin:0 auto;padding:20px 16px 48px}
+  body.in nav{display:flex} body.in main{display:block} body.in #who{display:flex} body.in #login{display:none}
+  body.applicant .fac-only{display:none!important}
+  section{display:none} section.active{display:block}
+  h2{margin:0 0 14px;font-size:19px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+  .stat b{display:block;font-size:26px}
+  .stat span{color:var(--muted);font-size:13px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+  input[readonly]{opacity:.7}
+  .err{color:var(--no);font-size:12px;min-height:16px;margin-top:2px}
+  .btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.alt{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+  .btn.sm{padding:4px 9px;font-size:12px}
+  .btn.bad{background:var(--no);color:var(--surface)}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .bar input{flex:2;min-width:180px}.bar select{flex:1;min-width:140px}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line)}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;background:var(--bg)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+  .Pending{background:var(--newbg);color:var(--new)}.Approved{background:var(--okbg);color:var(--ok)}
+  .Rejected{background:var(--nobg);color:var(--no)}.Waitlisted{background:var(--waitbg);color:var(--wait)}
+  .meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;background:var(--brand)}
+  .empty{padding:26px;text-align:center;color:var(--muted)}
+  .actions{display:flex;gap:5px}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+  #toast.show{opacity:1}
+  /* login */
+  #login{max-width:400px;margin:40px auto;padding:0 16px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}
+  .seg button{flex:1;padding:9px;border:0;background:var(--bg);color:var(--muted);font:inherit;cursor:pointer}
+  .seg button.on{background:var(--brand);color:var(--brand-ink);font-weight:600}
+  .demo{font-size:12px;color:var(--muted);margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .link{background:none;border:0;color:var(--brand);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>College Admission Management</h1><p>Apply, review and track admissions in one place.</p></div>
+  <div id="who"><span id="whoText"></span><button class="btn sm" id="logout">Log out</button></div>
+</header>
+
+<!-- LOGIN / SIGN UP -->
+<div id="login">
+  <div class="panel">
+    <h2 id="loginTitle">Log in</h2>
+    <div class="seg" id="roleSeg">
+      <button type="button" data-role="applicant" class="on">Applicant</button>
+      <button type="button" data-role="faculty">Faculty</button>
+    </div>
+    <div id="nameBox" style="display:none;margin-bottom:10px"><label for="lName">Full name</label><input id="lName" autocomplete="name"></div>
+    <div style="margin-bottom:10px"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username"></div>
+    <div style="margin-bottom:6px"><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password"></div>
+    <div class="err" id="lErr"></div>
+    <button class="btn" id="lGo" style="width:100%">Log in</button>
+    <p style="margin:12px 0 0;font-size:13px" id="switchBox">New applicant? <button class="link" id="switchMode" type="button">Create an account</button></p>
+    <div class="demo">Demo accounts<br>Faculty: faculty@college.edu / faculty123<br>Applicant: anita@example.com / applicant123</div>
+  </div>
+</div>
+
+<nav id="nav"></nav>
+
+<main>
+  <section id="dash">
+    <h2 id="dashTitle">Overview</h2>
+    <div class="stats" id="stats"></div>
+    <div class="panel"><h2>Seat filling by programme</h2><div id="seatBars"></div></div>
+  </section>
+
+  <section id="apply">
+    <h2>New application</h2>
+    <form class="panel" id="form" novalidate onsubmit="return false">
+      <div class="grid">
+        <div><label for="name">Full name</label><input id="name" autocomplete="off"><div class="err" id="e-name"></div></div>
+        <div><label for="email">Email (your account email)</label><input id="email" type="email" readonly><div class="err" id="e-email"></div></div>
+        <div><label for="phone">Phone (10 digits)</label><input id="phone" inputmode="numeric" maxlength="10"><div class="err" id="e-phone"></div></div>
+        <div><label for="dob">Date of birth</label><input id="dob" type="date"><div class="err" id="e-dob"></div></div>
+        <div><label for="gender">Gender</label>
+          <select id="gender"><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select><div class="err" id="e-gender"></div></div>
+        <div><label for="marks">12th mark percentage</label><input id="marks" type="number" min="0" max="100" step="0.01"><div class="err" id="e-marks"></div></div>
+        <div><label for="course">Programme</label><select id="course"></select><div class="err" id="e-course"></div></div>
+        <div><label for="category">Category</label>
+          <select id="category"><option>General</option><option>OBC</option><option>SC/ST</option><option>Other</option></select></div>
+      </div>
+      <p style="margin:16px 0 0"><button class="btn" id="submitApp">Submit application</button>
+      <button class="btn alt" type="reset" id="resetApp">Clear form</button></p>
+    </form>
+  </section>
+
+  <section id="apps">
+    <h2 id="appsTitle">Applications</h2>
+    <div class="bar">
+      <input id="q" placeholder="Search by name, email or ID">
+      <select id="fStatus"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Waitlisted</option><option>Rejected</option></select>
+      <select id="fCourse"></select>
+      <button class="btn alt fac-only" id="exportBtn">Export CSV</button>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>ID</th><th>Name</th><th>Programme</th><th>12th %</th><th>Status</th><th class="fac-only">Actions</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="courses">
+    <h2>Programmes &amp; seats</h2>
+    <div class="panel fac-only">
+      <div class="grid">
+        <div><label for="cName">Programme name</label><input id="cName" placeholder="e.g. B.E. Civil Engineering"></div>
+        <div><label for="cSeats">Total seats</label><input id="cSeats" type="number" min="1"></div>
+        <div><label for="cCut">Minimum % required</label><input id="cCut" type="number" min="0" max="100"></div>
+      </div>
+      <p style="margin:14px 0 0"><button class="btn" id="addCourse">Add programme</button></p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Programme</th><th>Seats</th><th>Filled</th><th>Open</th><th>Minimum %</th></tr></thead>
+      <tbody id="courseRows"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+/* NOTE: login here runs in the browser only, so it is a demo. A real system must check passwords on a server. */
+const KEY = "cam_v2", SKEY = "cam_session";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hash(s){ let h = 5381; for(const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return "h" + h.toString(36); }
+const pw = (email, p) => hash(email.toLowerCase() + ":" + p);
+
+/* ---------- Data layer ---------- */
+function seed(){
+  return {
+    nextId: 1004,
+    users: [
+      {role:"faculty",   name:"Dr. R. Kumar", email:"faculty@college.edu", pw:pw("faculty@college.edu","faculty123")},
+      {role:"applicant", name:"Anita Rao",    email:"anita@example.com",   pw:pw("anita@example.com","applicant123")}
+    ],
+    courses: [
+      {name:"B.E. Computer Science (AI)", seats:60, cutoff:80},
+      {name:"B.E. Electronics & Communication", seats:60, cutoff:70},
+      {name:"B.E. Mechanical Engineering", seats:40, cutoff:65},
+      {name:"B.Tech Information Technology", seats:50, cutoff:75}
+    ],
+    apps: [
+      {id:"APP1001",name:"Anita Rao",email:"anita@example.com",phone:"9876543210",dob:"2008-03-14",gender:"Female",marks:94.2,course:"B.E. Computer Science (AI)",category:"General",status:"Approved"},
+      {id:"APP1002",name:"Karthik S",email:"karthik@example.com",phone:"9123456780",dob:"2007-11-02",gender:"Male",marks:72.5,course:"B.E. Mechanical Engineering",category:"OBC",status:"Pending"},
+      {id:"APP1003",name:"Meera N",email:"meera@example.com",phone:"9000011111",dob:"2008-07-21",gender:"Female",marks:68,course:"B.Tech Information Technology",category:"General",status:"Rejected"}
+    ]
+  };
+}
+let db, me = null, memSession = null;
+function load(){ try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){} return seed(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+function setSession(u){ memSession = u; try{ u ? sessionStorage.setItem(SKEY, JSON.stringify(u)) : sessionStorage.removeItem(SKEY); }catch(e){} }
+function getSession(){ try{ const s = sessionStorage.getItem(SKEY); if(s) return JSON.parse(s); }catch(e){} return memSession; }
+db = load();
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2400); }
+const filled = c => db.apps.filter(a => a.course === c.name && a.status === "Approved").length;
+const isFac = () => me && me.role === "faculty";
+const visibleApps = () => isFac() ? db.apps : db.apps.filter(a => a.email.toLowerCase() === me.email.toLowerCase());
+
+/* ---------- Login / sign up ---------- */
+let role = "applicant", mode = "login";
+function updateLoginUI(){
+  document.querySelectorAll("#roleSeg button").forEach(b => b.classList.toggle("on", b.dataset.role === role));
+  if(role === "faculty") mode = "login";
+  $("nameBox").style.display = mode === "signup" ? "block" : "none";
+  $("loginTitle").textContent = mode === "signup" ? "Create applicant account" : (role === "faculty" ? "Faculty log in" : "Applicant log in");
+  $("lGo").textContent = mode === "signup" ? "Create account" : "Log in";
+  $("switchBox").style.display = role === "applicant" ? "block" : "none";
+  $("switchBox").firstChild.textContent = mode === "signup" ? "Already registered? " : "New applicant? ";
+  $("switchMode").textContent = mode === "signup" ? "Log in" : "Create an account";
+  $("lErr").textContent = "";
+}
+$("roleSeg").onclick = e => { const b = e.target.closest("button"); if(b){ role = b.dataset.role; updateLoginUI(); } };
+$("switchMode").onclick = () => { mode = mode === "login" ? "signup" : "login"; updateLoginUI(); };
+
+function doLogin(){
+  const email = $("lEmail").value.trim().toLowerCase(), pass = $("lPass").value, err = $("lErr");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = "Enter a valid email address."; return; }
+  if(mode === "signup"){
+    const name = $("lName").value.trim();
+    if(name.length < 3){ err.textContent = "Enter your full name (at least 3 characters)."; return; }
+    if(pass.length < 6){ err.textContent = "Use a password of at least 6 characters."; return; }
+    if(db.users.some(u => u.email === email)){ err.textContent = "An account with this email already exists. Log in instead."; return; }
+    db.users.push({role:"applicant", name, email, pw:pw(email, pass)}); save();
+    startSession({role:"applicant", name, email});
+    toast("Account created. Welcome, " + name);
+    return;
+  }
+  const u = db.users.find(x => x.email === email && x.role === role && x.pw === pw(email, pass));
+  if(!u){ err.textContent = "Email or password is incorrect for the " + role + " login."; return; }
+  startSession({role:u.role, name:u.name, email:u.email});
+}
+$("lGo").onclick = doLogin;
+["lEmail","lPass","lName"].forEach(id => $(id).addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); }));
+
+function startSession(u){
+  me = u; setSession(u);
+  $("lPass").value = $("lName").value = $("lEmail").value = "";
+  showApp();
+}
+$("logout").onclick = () => { me = null; setSession(null); mode = "login"; updateLoginUI(); showApp(); };
+
+/* ---------- Navigation by role ---------- */
+const TABS = {
+  faculty:   [["dash","Dashboard"],["apps","Applications"],["courses","Programmes & seats"]],
+  applicant: [["dash","My overview"],["apply","New application"],["apps","My applications"],["courses","Programmes & seats"]]
+};
+function openTab(id){
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === id));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("active", s.id === id));
+  render();
+}
+$("nav").onclick = e => { const b = e.target.closest("button"); if(b) openTab(b.dataset.tab); };
+
+function showApp(){
+  document.body.classList.toggle("in", !!me);
+  document.body.classList.toggle("applicant", !!me && me.role === "applicant");
+  if(!me) return;
+  $("who").firstElementChild.textContent = me.name + " (" + (isFac() ? "Faculty" : "Applicant") + ")";
+  $("nav").innerHTML = TABS[me.role].map(([id, l]) => `<button data-tab="${id}">${l}</button>`).join("");
+  $("dashTitle").textContent = isFac() ? "Admissions overview" : "My admission overview";
+  $("appsTitle").textContent = isFac() ? "Applications" : "My applications";
+  prefill();
+  openTab("dash");
+}
+function prefill(){ if(me && !isFac()){ $("name").value = me.name; $("email").value = me.email; } }
+
+/* ---------- Rendering ---------- */
+function renderStats(){
+  const mine = visibleApps(), n = s => mine.filter(a => a.status === s).length;
+  const rows = [["Applications", mine.length], ["Pending review", n("Pending")], ["Approved", n("Approved")], ["Waitlisted", n("Waitlisted")], ["Rejected", n("Rejected")]];
+  if(isFac()) rows.push(["Seats still open", db.courses.reduce((t, c) => t + c.seats, 0) - db.apps.filter(a => a.status === "Approved").length]);
+  $("stats").innerHTML = rows.map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("seatBars").innerHTML = db.courses.map(c => {
+    const f = filled(c), pct = Math.min(100, Math.round(f / c.seats * 100));
+    return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><span>${esc(c.name)}</span><span>${f} / ${c.seats}</span></div><div class="meter"><i style="width:${pct}%"></i></div></div>`;
+  }).join("") || '<div class="empty">No programmes yet.</div>';
+}
+function fillCourseSelects(){
+  const opts = db.courses.map(c => `<option>${esc(c.name)}</option>`).join("");
+  const a = $("course").value, b = $("fCourse").value;
+  $("course").innerHTML = '<option value="">Select programme</option>' + opts; $("course").value = a;
+  $("fCourse").innerHTML = '<option value="">All programmes</option>' + opts; $("fCourse").value = b;
+}
+function renderApps(){
+  const q = $("q").value.trim().toLowerCase(), st = $("fStatus").value, co = $("fCourse").value;
+  const list = visibleApps().filter(a =>
+    (!q || [a.name, a.email, a.id].some(v => v.toLowerCase().includes(q))) && (!st || a.status === st) && (!co || a.course === co));
+  $("rows").innerHTML = list.map(a => `
+    <tr>
+      <td>${a.id}</td><td>${esc(a.name)}<br><small style="color:var(--muted)">${esc(a.email)}</small></td>
+      <td>${esc(a.course)}</td><td>${a.marks}</td>
+      <td><span class="tag ${a.status}">${a.status}</span></td>
+      <td class="fac-only"><div class="actions">
+        <button class="btn sm" data-act="Approved" data-id="${a.id}">Approve</button>
+        <button class="btn sm alt" data-act="Waitlisted" data-id="${a.id}">Waitlist</button>
+        <button class="btn sm alt" data-act="Rejected" data-id="${a.id}">Reject</button>
+        <button class="btn sm bad" data-act="delete" data-id="${a.id}">Delete</button>
+      </div></td>
+    </tr>`).join("") || `<tr><td colspan="6" class="empty">${isFac() ? "No applications match these filters." : "You have no applications yet. Open New application to apply."}</td></tr>`;
+}
+function renderCourses(){
+  $("courseRows").innerHTML = db.courses.map(c => {
+    const f = filled(c);
+    return `<tr><td>${esc(c.name)}</td><td>${c.seats}</td><td>${f}</td><td>${c.seats - f}</td><td>${c.cutoff}</td></tr>`;
+  }).join("") || '<tr><td colspan="5" class="empty">No programmes yet.</td></tr>';
+}
+function render(){ if(!me) return; fillCourseSelects(); renderStats(); renderApps(); renderCourses(); }
+
+/* ---------- Faculty actions ---------- */
+$("rows").addEventListener("click", e => {
+  if(!isFac()) return;
+  const b = e.target.closest("button"); if(!b) return;
+  const a = db.apps.find(x => x.id === b.dataset.id); if(!a) return;
+  const act = b.dataset.act;
+  if(act === "delete"){
+    if(!confirm("Delete application " + a.id + " for " + a.name + "?")) return;
+    db.apps = db.apps.filter(x => x !== a); toast("Application deleted");
+  } else {
+    const c = db.courses.find(x => x.name === a.course);
+    if(act === "Approved" && a.status !== "Approved" && c && filled(c) >= c.seats){
+      toast("No seats left in " + c.name + ". Waitlist this applicant instead."); return;
+    }
+    a.status = act; toast(a.name + " is now " + act.toLowerCase());
+  }
+  save(); render();
+});
+["q","fStatus","fCourse"].forEach(id => $(id).addEventListener("input", renderApps));
+
+/* ---------- Application form (applicants) ---------- */
+function validate(){
+  const v = id => $(id).value.trim();
+  const rules = {
+    name:   v("name").length >= 3 ? "" : "Enter the full name (at least 3 characters).",
+    email:  "",
+    phone:  /^[6-9]\d{9}$/.test(v("phone")) ? "" : "Enter a 10-digit mobile number starting with 6-9.",
+    dob:    (() => { if(!v("dob")) return "Choose the date of birth.";
+              const age = (Date.now() - new Date(v("dob"))) / 31557600000; return age >= 16 && age <= 35 ? "" : "Applicant age must be between 16 and 35."; })(),
+    gender: v("gender") ? "" : "Select a gender.",
+    marks:  (v("marks") !== "" && +v("marks") >= 0 && +v("marks") <= 100) ? "" : "Enter a percentage between 0 and 100.",
+    course: v("course") ? "" : "Select a programme."
+  };
+  let ok = true;
+  for(const k in rules){ $("e-" + k).textContent = rules[k]; if(rules[k]) ok = false; }
+  return ok;
+}
+$("submitApp").onclick = () => {
+  if(!me || isFac() || !validate()) return;
+  const email = me.email.toLowerCase(), course = $("course").value;
+  if(db.apps.some(a => a.email.toLowerCase() === email && a.course === course)){
+    $("e-course").textContent = "You have already applied to this programme."; return;
+  }
+  const c = db.courses.find(x => x.name === course), marks = +$("marks").value;
+  const app = {
+    id: "APP" + (db.nextId++), name: $("name").value.trim(), email, phone: $("phone").value.trim(),
+    dob: $("dob").value, gender: $("gender").value, marks, course, category: $("category").value,
+    status: (c && marks < c.cutoff) ? "Rejected" : "Pending"
+  };
+  db.apps.push(app); save();
+  $("form").reset(); prefill(); render();
+  toast(app.status === "Rejected"
+    ? app.id + " saved. Marks are below the " + c.cutoff + "% minimum, so it was rejected."
+    : app.id + " submitted for review");
+  openTab("apps");
+};
+$("resetApp").onclick = () => { document.querySelectorAll(".err").forEach(e => e.textContent = ""); setTimeout(prefill, 0); };
+
+/* ---------- Programmes (faculty) ---------- */
+$("addCourse").onclick = () => {
+  if(!isFac()) return;
+  const name = $("cName").value.trim(), seats = +$("cSeats").value, cut = +$("cCut").value;
+  if(!name || seats < 1 || cut < 0 || cut > 100){ toast("Enter a name, seats of 1 or more, and a minimum % from 0 to 100."); return; }
+  if(db.courses.some(c => c.name.toLowerCase() === name.toLowerCase())){ toast("That programme already exists."); return; }
+  db.courses.push({name, seats, cutoff:cut}); save();
+  $("cName").value = $("cSeats").value = $("cCut").value = "";
+  render(); toast("Programme added");
+};
+
+/* ---------- Export CSV (faculty) ---------- */
+$("exportBtn").onclick = () => {
+  if(!isFac()) return;
+  const head = ["ID","Name","Email","Phone","DOB","Gender","Marks","Programme","Category","Status"];
+  const lines = db.apps.map(a => [a.id,a.name,a.email,a.phone,a.dob,a.gender,a.marks,a.course,a.category,a.status]
+    .map(x => '"' + String(x).replace(/"/g, '""') + '"').join(","));
+  const blob = new Blob([[head.join(","), ...lines].join("\n")], {type:"text/csv"});
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "applications.csv"; a.click(); URL.revokeObjectURL(url);
+};
+
+/* ---------- Start ---------- */
+me = getSession();
+updateLoginUI();
+showApp();
+</script>
+</body>
+</html>
